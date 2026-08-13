@@ -1,0 +1,21 @@
+{
+	"author": "You",
+	"id": "com.you.londoncountdown.edgem",
+	"name": "London Countdown (Edge M)",
+	"description": "Full-featured countdown timer with breakdown and progress bar, sized for the XENEON EDGE M widget slot.",
+	"version": "1.0.0",
+	"preview_icon": "resources/icon.svg",
+	"min_app_version": "5.47",
+	"min_framework_version": "1.4.0",
+	"os": [
+		{
+			"platform": "windows"
+		}
+	],
+	"supported_devices": [
+		{
+			"type": "dashboard_lcd"
+		}
+	],
+	"interactive": false
+}

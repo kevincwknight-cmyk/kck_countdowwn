@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>tr('KCKCountdown (Edge M)')</title>
+<link rel="icon" type="image/svg+xml" href="resources/icon.svg" />
+
+<meta name="x-icue-property" content="titleText"
+      data-label="tr('Title Text')" data-type="textfield"
+      data-default="'Countdown to London'" />
+
+<meta name="x-icue-property" content="startDateStr"
+      data-label="tr('Start Date/Time (YYYY-MM-DDTHH:MM)')" data-type="textfield"
+      data-default="'2026-02-11T12:00'" />
+<meta name="x-icue-property" content="endDateStr"
+      data-label="tr('End Date/Time (YYYY-MM-DDTHH:MM)')" data-type="textfield"
+      data-default="'2027-03-07T15:00'" />
+
+<meta name="x-icue-property" content="titleFont"
+      data-label="tr('Title Font')" data-type="combobox"
+      data-default="'Old English Text MT'"
+      data-values="['Old English Text MT','Copperplate Gothic','Georgia','Times New Roman','Impact','Trebuchet MS','Comic Sans MS','Arial Black','Courier New','Verdana']" />
+
+<meta name="x-icue-property" content="bodyFont"
+      data-label="tr('Body Font (dates, numbers, bar)')" data-type="combobox"
+      data-default="'Copperplate Gothic'"
+      data-values="['Copperplate Gothic','Old English Text MT','Georgia','Times New Roman','Impact','Trebuchet MS','Comic Sans MS','Arial Black','Courier New','Verdana']" />
+
+<meta name="x-icue-property" content="bodyFontSize"
+      data-label="tr('Body Font Size (em)')" data-type="textfield"
+      data-default="'1'" />
+
+<meta name="x-icue-property" content="titleColor"
+      data-label="tr('Title Color')" data-type="color" data-default="'#FFFF00'" />
+<meta name="x-icue-property" content="mainColor"
+      data-label="tr('Main Countdown Color')" data-type="color" data-default="'#FFFF00'" />
+<meta name="x-icue-property" content="breakdownColor"
+      data-label="tr('Breakdown Text Color')" data-type="color" data-default="'#FFA500'" />
+
+<meta name="x-icue-property" content="barFillColor"
+      data-label="tr('Bar Fill Color')" data-type="color" data-default="'#FFFF00'" />
+<meta name="x-icue-property" content="barBackgroundColor"
+      data-label="tr('Bar Background Color')" data-type="color" data-default="'#0000FF'" />
+<meta name="x-icue-property" content="barBorderColor"
+      data-label="tr('Bar Border Color')" data-type="color" data-default="'#FFA500'" />
+<meta name="x-icue-property" content="barStyle"
+      data-label="tr('Bar Style')" data-type="combobox"
+      data-default="'Rounded'"
+      data-values="['Rounded','Square','Pill','Glow']" />
+
+<meta name="x-icue-property" content="backdropMode"
+      data-label="tr('Backdrop Type')" data-type="combobox"
+      data-default="'Color'"
+      data-values="['Color','Image']" />
+<meta name="x-icue-property" content="backdropColor"
+      data-label="tr('Backdrop Color')" data-type="color" data-default="'#0000FF'" />
+<meta name="x-icue-property" content="backdropMedia"
+      data-label="tr('Backdrop Image/GIF')" data-type="media-selector"
+      data-filters="['*.png', '*.jpg', '*.jpeg', '*.gif']" />
+
+<script type="application/json" id="x-icue-groups">
+[
+  { "title": "tr('Content')", "properties": ["titleText", "startDateStr", "endDateStr"] },
+  { "title": "tr('Fonts')", "properties": ["titleFont", "bodyFont", "bodyFontSize"] },
+  { "title": "tr('Colors')", "properties": ["titleColor", "mainColor", "breakdownColor"] },
+  { "title": "tr('Progress Bar')", "properties": ["barFillColor", "barBackgroundColor", "barBorderColor", "barStyle"] },
+  { "title": "tr('Background')", "properties": ["backdropMode", "backdropColor", "backdropMedia"] }
+]
+</script>
+
+<style>
+/* Base scale ties to the actual slot size (vmin), so this reads well
+   whether iCUE hands it the 840x696 or 696x840 M orientation. */
+html { font-size: 2.6vmin; }
+html, body {
+	height: 100%;
+	margin: 0;
+	padding: 0;
+	box-sizing: border-box;
+	text-align: center;
+	background-color: #0000FF;
+	background-size: cover;
+	background-position: center;
+	background-repeat: no-repeat;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+}
+h1 {
+	font-weight: normal;
+	font-size: 2.4em;
+	text-decoration: underline;
+	margin: 0 0 0.08em 0;
+	max-width: 92%;
+}
+.target-date {
+	font-size: 0.75em;
+	margin: 0 0 0.15em 0;
+	color: orange;
+	font-style: italic;
+	font-weight: bold;
+}
+.main {
+	font-size: 1.7em;
+	margin: 0 0 0.1em 0;
+	font-weight: bold;
+}
+.breakdown {
+	font-weight: bold;
+	font-size: 1.35em;
+	white-space: pre-line;
+	margin: 0 0 0.6em 0;
+}
+.progress-container {
+	width: 88%;
+	max-width: 30em;
+	border-width: 0.4em;
+	border-style: solid;
+	position: relative;
+	height: 1.9em;
+	overflow: hidden;
+}
+.progress-container.style-rounded { border-radius: 0.4em; }
+.progress-container.style-square { border-radius: 0; }
+.progress-container.style-pill { border-radius: 999px; }
+.progress-container.style-glow { border-radius: 0.4em; box-shadow: 0 0 1em 0.2em var(--glow-color, #FFFF00); }
+
+.progress-text-background {
+	position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+	display: flex; align-items: center; justify-content: center;
+	font-size: 1em; font-weight: bold; pointer-events: none; z-index: 1;
+}
+.progress-bar {
+	height: 100%; width: 0%; position: absolute; top: 0; left: 0;
+	overflow: hidden; z-index: 2; transition: width 0.3s linear;
+}
+.progress-text-foreground {
+	position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+	display: flex; align-items: center; justify-content: center;
+	font-size: 1em; font-weight: bold; pointer-events: none;
+}
+</style>
+</head>
+<body>
+
+<h1 id="titleEl">Countdown to London</h1>
+<div class="target-date" id="dateRangeEl"></div>
+<div class="main" id="countdown"></div>
+<div class="breakdown" id="breakdown"></div>
+
+<div class="progress-container" id="progressContainer">
+	<div class="progress-text-background" id="progressTextBackground">0.00%</div>
+	<div class="progress-bar" id="progressBar">
+		<div class="progress-text-foreground" id="progressTextForeground">0.00%</div>
+	</div>
+</div>
+
+<script>
+icueEvents = { onICUEInitialized: init, onDataUpdated: applySettings };
+
+let target = new Date('2027-03-07T15:00:00');
+let start = new Date('2026-02-11T12:00:00');
+let timerHandle = null;
+
+function safeDate(str, fallback) {
+	const d = new Date(str);
+	return isNaN(d.getTime()) ? fallback : d;
+}
+function formatDateForDisplay(d) {
+	if (isNaN(d.getTime())) return '';
+	return d.toLocaleString(undefined, { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+function getAccurateBreakdown(now, target) {
+	let temp = new Date(now);
+	let years = 0, months = 0;
+	while (temp < target) {
+		let next = new Date(temp); next.setFullYear(next.getFullYear() + 1);
+		if (next > target) break; temp = next; years++;
+	}
+	while (temp < target) {
+		let next = new Date(temp); next.setMonth(next.getMonth() + 1);
+		if (next > target) break; temp = next; months++;
+	}
+	let diff = (target - temp) / 1000;
+	return {
+		years, months,
+		days: Math.floor(diff / 86400),
+		hours: Math.floor((diff % 86400) / 3600),
+		minutes: Math.floor((diff % 3600) / 60),
+		seconds: Math.floor(diff % 60)
+	};
+}
+
+function applySettings() {
+	document.getElementById('titleEl').textContent = (typeof titleText !== 'undefined') ? titleText : 'Countdown';
+
+	start = safeDate(typeof startDateStr !== 'undefined' ? startDateStr : null, start);
+	target = safeDate(typeof endDateStr !== 'undefined' ? endDateStr : null, target);
+	document.getElementById('dateRangeEl').textContent = formatDateForDisplay(start) + '  -  ' + formatDateForDisplay(target);
+
+	const tFont = (typeof titleFont !== 'undefined') ? titleFont : 'Old English Text MT';
+	const bFont = (typeof bodyFont !== 'undefined') ? bodyFont : 'Copperplate Gothic';
+	const bSize = (typeof bodyFontSize !== 'undefined' && !isNaN(parseFloat(bodyFontSize))) ? parseFloat(bodyFontSize) : 1;
+
+	document.getElementById('titleEl').style.fontFamily = `"${tFont}", serif`;
+	document.body.style.fontFamily = `"${bFont}", sans-serif`;
+	document.body.style.fontSize = bSize + 'em';
+
+	document.getElementById('titleEl').style.color = (typeof titleColor !== 'undefined') ? titleColor : '#FFFF00';
+	document.getElementById('countdown').style.color = (typeof mainColor !== 'undefined') ? mainColor : '#FFFF00';
+	document.getElementById('breakdown').style.color = (typeof breakdownColor !== 'undefined') ? breakdownColor : '#FFA500';
+
+	const fillColor = (typeof barFillColor !== 'undefined') ? barFillColor : '#FFFF00';
+	const bgColor = (typeof barBackgroundColor !== 'undefined') ? barBackgroundColor : '#0000FF';
+	const borderColor = (typeof barBorderColor !== 'undefined') ? barBorderColor : '#FFA500';
+	const style = (typeof barStyle !== 'undefined') ? barStyle : 'Rounded';
+
+	const container = document.getElementById('progressContainer');
+	container.style.borderColor = borderColor;
+	container.style.backgroundColor = bgColor;
+	container.style.setProperty('--glow-color', fillColor);
+	container.classList.remove('style-rounded', 'style-square', 'style-pill', 'style-glow');
+	container.classList.add('style-' + style.toLowerCase());
+
+	document.getElementById('progressBar').style.backgroundColor = fillColor;
+	document.getElementById('progressTextBackground').style.color = fillColor;
+	document.getElementById('progressTextForeground').style.color = bgColor;
+
+	const mode = (typeof backdropMode !== 'undefined') ? backdropMode : 'Color';
+	if (mode === 'Image' && typeof backdropMedia !== 'undefined' && backdropMedia && backdropMedia.pathToAsset) {
+		document.body.style.backgroundImage = `url("${backdropMedia.pathToAsset}")`;
+		document.body.style.backgroundColor = 'transparent';
+	} else {
+		document.body.style.backgroundImage = 'none';
+		document.body.style.backgroundColor = (typeof backdropColor !== 'undefined') ? backdropColor : '#0000FF';
+	}
+
+	updateCountdown();
+}
+
+function updateCountdown() {
+	const now = new Date();
+	let diff = (target - now) / 1000;
+	if (diff < 0) diff = 0;
+
+	const acc = getAccurateBreakdown(now, target);
+	const weeks = Math.floor(acc.days / 7);
+	const days = acc.days % 7;
+
+	let mainParts = [];
+	if (acc.years > 0) mainParts.push(acc.years + 'Y');
+	if (acc.months > 0) mainParts.push(acc.months + 'M');
+	if (weeks > 0) mainParts.push(weeks + 'W');
+	if (days > 0) mainParts.push(days + 'D');
+	if (acc.hours > 0) mainParts.push(acc.hours + 'h');
+	if (acc.minutes > 0) mainParts.push(acc.minutes + 'm');
+	mainParts.push(acc.seconds + 's');
+	document.getElementById('countdown').textContent = mainParts.join(' ');
+
+	const yearsDec = (diff / (365.25 * 24 * 3600)).toFixed(4).padStart(12);
+	const monthsDec = (diff / (30.4375 * 24 * 3600)).toFixed(4).padStart(12);
+	const weeksDec = (diff / (7 * 24 * 3600)).toFixed(4).padStart(12);
+	const daysDec = (diff / (24 * 3600)).toFixed(4).padStart(12);
+	const hoursDec = (diff / 3600).toFixed(4).padStart(12);
+	const minutesDec = (diff / 60).toFixed(4).padStart(12);
+	const secondsDec = diff.toFixed(0).padStart(12);
+
+	document.getElementById('breakdown').textContent =
+		`${yearsDec} Years\n${monthsDec} Months\n${weeksDec} Weeks\n${daysDec} Days\n${hoursDec} Hours\n${minutesDec} Minutes\n${secondsDec} Seconds`;
+
+	const totalMs = target - start;
+	const elapsedMs = now - start;
+	let pct = (elapsedMs / totalMs) * 100;
+	if (pct < 0) pct = 0;
+	if (pct > 100) pct = 100;
+	if (!isFinite(pct)) pct = 0;
+
+	const formattedPct = pct.toFixed(2) + '%';
+	document.getElementById('progressBar').style.width = formattedPct;
+	document.getElementById('progressTextBackground').textContent = formattedPct;
+	document.getElementById('progressTextForeground').textContent = formattedPct;
+}
+
+function init() {
+	applySettings();
+	if (timerHandle) clearInterval(timerHandle);
+	timerHandle = setInterval(updateCountdown, 1000);
+}
+
+if (typeof iCUE_initialized !== 'undefined' && iCUE_initialized) init();
+</script>
+</body>
+</html>

@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>tr('London Countdown (AIO Cap)')</title>
+<link rel="icon" type="image/svg+xml" href="resources/icon.svg" />
+
+<meta name="x-icue-property" content="titleText"
+      data-label="tr('Title Text')" data-type="textfield"
+      data-default="'Countdown to London'" />
+
+<meta name="x-icue-property" content="startDateStr"
+      data-label="tr('Start Date/Time (YYYY-MM-DDTHH:MM)')" data-type="textfield"
+      data-default="'2026-02-11T12:00'" />
+<meta name="x-icue-property" content="endDateStr"
+      data-label="tr('End Date/Time (YYYY-MM-DDTHH:MM)')" data-type="textfield"
+      data-default="'2027-03-07T15:00'" />
+
+<meta name="x-icue-property" content="titleFont"
+      data-label="tr('Title Font')" data-type="combobox"
+      data-default="'Old English Text MT'"
+      data-values="['Old English Text MT','Copperplate Gothic','Georgia','Times New Roman','Impact','Trebuchet MS','Comic Sans MS','Arial Black','Courier New','Verdana']" />
+
+<meta name="x-icue-property" content="bodyFont"
+      data-label="tr('Body Font (dates, numbers)')" data-type="combobox"
+      data-default="'Copperplate Gothic'"
+      data-values="['Copperplate Gothic','Old English Text MT','Georgia','Times New Roman','Impact','Trebuchet MS','Comic Sans MS','Arial Black','Courier New','Verdana']" />
+
+<meta name="x-icue-property" content="bodyFontSize"
+      data-label="tr('Body Font Size (em)')" data-type="textfield"
+      data-default="'1'" />
+
+<meta name="x-icue-property" content="titleColor"
+      data-label="tr('Title Color')" data-type="color" data-default="'#FFFF00'" />
+<meta name="x-icue-property" content="mainColor"
+      data-label="tr('Main Countdown Color')" data-type="color" data-default="'#FFFF00'" />
+
+<meta name="x-icue-property" content="backdropMode"
+      data-label="tr('Backdrop Type')" data-type="combobox"
+      data-default="'Color'"
+      data-values="['Color','Image']" />
+<meta name="x-icue-property" content="backdropColor"
+      data-label="tr('Backdrop Color')" data-type="color" data-default="'#0000FF'" />
+<meta name="x-icue-property" content="backdropMedia"
+      data-label="tr('Backdrop Image/GIF')" data-type="media-selector"
+      data-filters="['*.png', '*.jpg', '*.jpeg', '*.gif']" />
+
+<script type="application/json" id="x-icue-groups">
+[
+  { "title": "tr('Content')", "properties": ["titleText", "startDateStr", "endDateStr"] },
+  { "title": "tr('Fonts')", "properties": ["titleFont", "bodyFont", "bodyFontSize"] },
+  { "title": "tr('Colors')", "properties": ["titleColor", "mainColor"] },
+  { "title": "tr('Background')", "properties": ["backdropMode", "backdropColor", "backdropMedia"] }
+]
+</script>
+
+<style>
+/* Tuned for the round 480x480 iCUE LINK AIO pump cap LCD.
+   Content is padded inward and allowed to wrap so nothing gets
+   clipped by the circular bezel. */
+html { font-size: 6.5vmin; }
+html, body {
+	height: 100%;
+	margin: 0;
+	padding: 0;
+	box-sizing: border-box;
+	text-align: center;
+	background-color: #0000FF;
+	background-size: cover;
+	background-position: center;
+	background-repeat: no-repeat;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+}
+body {
+	padding: 14% 16%;
+}
+h1 {
+	font-weight: normal;
+	font-size: 1.3em;
+	line-height: 1.05;
+	text-decoration: underline;
+	margin: 0 0 0.12em 0;
+	white-space: normal;
+	word-break: break-word;
+}
+.target-date {
+	font-size: 0.4em;
+	line-height: 1.3;
+	margin: 0 0 0.2em 0;
+	color: orange;
+	font-style: italic;
+	font-weight: bold;
+}
+.main {
+	font-size: 1em;
+	margin: 0;
+	font-weight: bold;
+}
+</style>
+</head>
+<body>
+
+<h1 id="titleEl">Countdown to London</h1>
+<div class="target-date" id="dateRangeEl"></div>
+<div class="main" id="countdown"></div>
+
+<script>
+icueEvents = { onICUEInitialized: init, onDataUpdated: applySettings };
+
+let target = new Date('2027-03-07T15:00:00');
+let start = new Date('2026-02-11T12:00:00');
+let timerHandle = null;
+
+function safeDate(str, fallback) {
+	const d = new Date(str);
+	return isNaN(d.getTime()) ? fallback : d;
+}
+function formatDateForDisplay(d) {
+	if (isNaN(d.getTime())) return '';
+	return d.toLocaleString(undefined, { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+function getAccurateBreakdown(now, target) {
+	let temp = new Date(now);
+	let years = 0, months = 0;
+	while (temp < target) {
+		let next = new Date(temp); next.setFullYear(next.getFullYear() + 1);
+		if (next > target) break; temp = next; years++;
+	}
+	while (temp < target) {
+		let next = new Date(temp); next.setMonth(next.getMonth() + 1);
+		if (next > target) break; temp = next; months++;
+	}
+	let diff = (target - temp) / 1000;
+	return {
+		years, months,
+		days: Math.floor(diff / 86400),
+		hours: Math.floor((diff % 86400) / 3600),
+		minutes: Math.floor((diff % 3600) / 60),
+		seconds: Math.floor(diff % 60)
+	};
+}
+
+function applySettings() {
+	document.getElementById('titleEl').textContent = (typeof titleText !== 'undefined') ? titleText : 'Countdown';
+
+	start = safeDate(typeof startDateStr !== 'undefined' ? startDateStr : null, start);
+	target = safeDate(typeof endDateStr !== 'undefined' ? endDateStr : null, target);
+	document.getElementById('dateRangeEl').textContent = formatDateForDisplay(start) + '  -  ' + formatDateForDisplay(target);
+
+	const tFont = (typeof titleFont !== 'undefined') ? titleFont : 'Old English Text MT';
+	const bFont = (typeof bodyFont !== 'undefined') ? bodyFont : 'Copperplate Gothic';
+	const bSize = (typeof bodyFontSize !== 'undefined' && !isNaN(parseFloat(bodyFontSize))) ? parseFloat(bodyFontSize) : 1;
+
+	document.getElementById('titleEl').style.fontFamily = `"${tFont}", serif`;
+	document.body.style.fontFamily = `"${bFont}", sans-serif`;
+	document.body.style.fontSize = bSize + 'em';
+
+	document.getElementById('titleEl').style.color = (typeof titleColor !== 'undefined') ? titleColor : '#FFFF00';
+	document.getElementById('countdown').style.color = (typeof mainColor !== 'undefined') ? mainColor : '#FFFF00';
+
+	const mode = (typeof backdropMode !== 'undefined') ? backdropMode : 'Color';
+	if (mode === 'Image' && typeof backdropMedia !== 'undefined' && backdropMedia && backdropMedia.pathToAsset) {
+		document.body.style.backgroundImage = `url("${backdropMedia.pathToAsset}")`;
+		document.body.style.backgroundColor = 'transparent';
+	} else {
+		document.body.style.backgroundImage = 'none';
+		document.body.style.backgroundColor = (typeof backdropColor !== 'undefined') ? backdropColor : '#0000FF';
+	}
+
+	updateCountdown();
+}
+
+function updateCountdown() {
+	const now = new Date();
+	const acc = getAccurateBreakdown(now, target);
+	const weeks = Math.floor(acc.days / 7);
+	const days = acc.days % 7;
+
+	let mainParts = [];
+	if (acc.years > 0) mainParts.push(acc.years + 'Y');
+	if (acc.months > 0) mainParts.push(acc.months + 'M');
+	if (weeks > 0) mainParts.push(weeks + 'W');
+	if (days > 0) mainParts.push(days + 'D');
+	if (acc.hours > 0) mainParts.push(acc.hours + 'h');
+	if (acc.minutes > 0) mainParts.push(acc.minutes + 'm');
+	mainParts.push(acc.seconds + 's');
+	document.getElementById('countdown').textContent = mainParts.join(' ');
+}
+
+function init() {
+	applySettings();
+	if (timerHandle) clearInterval(timerHandle);
+	timerHandle = setInterval(updateCountdown, 1000);
+}
+
+if (typeof iCUE_initialized !== 'undefined' && iCUE_initialized) init();
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+	"author": "You",
+	"id": "com.you.londoncountdown.aiocap",
+	"name": "London Countdown (AIO Cap)",
+	"description": "Compact countdown timer (title, dates, main counter only), laid out for the round iCUE LINK AIO pump cap LCD.",
+	"version": "1.0.0",
+	"preview_icon": "resources/icon.svg",
+	"min_app_version": "5.47",
+	"min_framework_version": "1.4.0",
+	"os": [
+		{
+			"platform": "windows"
+		}
+	],
+	"supported_devices": [
+		{
+			"type": "pump_lcd"
+		}
+	],
+	"interactive": false
+}
