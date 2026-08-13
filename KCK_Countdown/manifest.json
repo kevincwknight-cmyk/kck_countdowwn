@@ -1,0 +1,27 @@
+{
+	"author": "Kevin Knight",
+	"id": "com.kevinknight.kck_countdown",
+	"name": "KCK_Countdown",
+	"description": "Configurable countdown: editable title, separate fonts for title/body, independent font sizes for title+main / dates / breakdown+bar, 24h start & end date-time, two color groups, and a color/GIF/JPG backdrop. Full detail on XENEON EDGE, compact title/dates/timer on pump and keyboard LCDs.",
+	"version": "1.0.0",
+	"preview_icon": "resources/icon.svg",
+	"min_app_version": "5.47",
+	"min_framework_version": "1.4.0",
+	"os": [
+		{
+			"platform": "windows"
+		}
+	],
+	"supported_devices": [
+		{
+			"type": "dashboard_lcd"
+		},
+		{
+			"type": "pump_lcd"
+		},
+		{
+			"type": "keyboard_lcd"
+		}
+	],
+	"interactive": false
+}

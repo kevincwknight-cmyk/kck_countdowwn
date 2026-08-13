@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8" />
+	<title>KCK_Countdown</title>
+	<link rel="icon" type="image/svg+xml" href="resources/icon.svg" />
+
+	<!-- ===== 1. Title ===== -->
+	<meta name="x-icue-property" content="eventTitle" data-label="Title" data-type="textfield" data-default="'Countdown to London'" />
+
+	<!-- ===== 2. Fonts (dropdowns) ===== -->
+	<meta name="x-icue-property" content="titleFont" data-label="Title font"
+		data-type="combobox" data-default="'oldEnglish'"
+		data-values="[{'key':'oldEnglish','value':'Old English Text MT'},{'key':'copperplate','value':'Copperplate Gothic'},{'key':'impact','value':'Impact'},{'key':'georgia','value':'Georgia'},{'key':'trebuchet','value':'Trebuchet MS'},{'key':'segoe','value':'Segoe UI'},{'key':'consolas','value':'Consolas'}]" />
+
+	<meta name="x-icue-property" content="bodyFont" data-label="Font for all other text"
+		data-type="combobox" data-default="'copperplate'"
+		data-values="[{'key':'copperplate','value':'Copperplate Gothic'},{'key':'segoe','value':'Segoe UI'},{'key':'verdana','value':'Verdana'},{'key':'trebuchet','value':'Trebuchet MS'},{'key':'georgia','value':'Georgia'},{'key':'consolas','value':'Consolas'},{'key':'arial','value':'Arial'}]" />
+
+	<!-- ===== 3. Font sizes (type-in boxes, px) ===== -->
+	<meta name="x-icue-property" content="sizeTitleMain" data-label="Font size: Title &amp; main (px)" data-type="textfield" data-default="'48'" />
+	<meta name="x-icue-property" content="sizeDates" data-label="Font size: Start/end date &amp; time (px)" data-type="textfield" data-default="'20'" />
+	<meta name="x-icue-property" content="sizeBreakdownBar" data-label="Font size: Breakdown &amp; progress bar (px)" data-type="textfield" data-default="'26'" />
+
+	<!-- ===== 4. Start / end date &amp; time (24-hour format) ===== -->
+	<meta name="x-icue-property" content="startDateTime" data-label="Start date &amp; time (YYYY-MM-DD HH:mm, 24h)" data-type="textfield" data-default="'2026-02-11 12:00'" />
+	<meta name="x-icue-property" content="endDateTime" data-label="End date &amp; time (YYYY-MM-DD HH:mm, 24h)" data-type="textfield" data-default="'2027-03-07 15:00'" />
+	<meta name="x-icue-property" content="showSeconds" data-label="Show seconds in main line" data-type="switch" data-default="true" />
+
+	<!-- ===== 5. Colors ===== -->
+	<meta name="x-icue-property" content="titleMainColor" data-label="Color: Title &amp; main" data-type="color" data-default="'#FFFF00'" />
+	<meta name="x-icue-property" content="datesBreakdownColor" data-label="Color: Breakdown &amp; start/end date" data-type="color" data-default="'#FFA500'" />
+
+	<!-- ===== 6. Backdrop: color, gif, or jpg ===== -->
+	<meta name="x-icue-property" content="backdropColor" data-label="Backdrop color" data-type="color" data-default="'#0000FF'" />
+	<meta name="x-icue-property" content="backdropMedia" data-label="Backdrop image/GIF (overrides color backdrop; progress bar keeps the color above)" data-type="media-selector" data-filters="['*.jpg', '*.jpeg', '*.gif', '*.png']" />
+
+	<script type="application/json" id="x-icue-groups">
+	[
+		{
+			"title": "tr('Content')",
+			"properties": ["eventTitle", "startDateTime", "endDateTime", "showSeconds"]
+		},
+		{
+			"title": "tr('Fonts')",
+			"properties": ["titleFont", "bodyFont"]
+		},
+		{
+			"title": "tr('Font Sizes')",
+			"properties": ["sizeTitleMain", "sizeDates", "sizeBreakdownBar"]
+		},
+		{
+			"title": "tr('Colors')",
+			"properties": ["titleMainColor", "datesBreakdownColor"]
+		},
+		{
+			"title": "tr('Backdrop')",
+			"properties": ["backdropColor", "backdropMedia"]
+		}
+	]
+	</script>
+
+	<style>
+		* { box-sizing: border-box; }
+
+		html, body {
+			margin: 0;
+			padding: 0;
+			width: 100%;
+			height: 100%;
+			overflow: hidden;
+			font-weight: bold;
+		}
+
+		body {
+			background-color: #0000FF;
+			background-size: cover;
+			background-position: center;
+			background-repeat: no-repeat;
+		}
+
+		.wrap {
+			width: 100%;
+			height: 100%;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			text-align: center;
+			gap: 0.5vmin;
+			padding: 2vmin;
+		}
+
+		h1 {
+			font-weight: normal;
+			text-decoration: underline;
+			line-height: 1.05;
+			margin: 0;
+			max-width: 100%;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+
+		.target-date {
+			font-style: italic;
+			font-weight: bold;
+			margin: 0;
+			max-width: 100%;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+
+		.main {
+			font-weight: bold;
+			margin: 0.5vmin 0;
+			max-width: 100%;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+
+		/* ===== Full-detail sections: shown on large screens (XENEON EDGE / Edge M) only ===== */
+		.breakdown {
+			font-weight: bold;
+			white-space: pre-line;
+			margin: 0 0 1vmin 0;
+			display: none;
+		}
+
+		.progress-container {
+			width: 92%;
+			max-width: 800px;
+			border: 0.6vmin solid;
+			border-radius: 1vmin;
+			position: relative;
+			height: 6vmin;
+			min-height: 24px;
+			overflow: hidden;
+			display: none;
+		}
+
+		.progress-text-background {
+			position: absolute;
+			inset: 0;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			font-weight: bold;
+			pointer-events: none;
+			z-index: 1;
+		}
+
+		.progress-bar {
+			height: 100%;
+			width: 0%;
+			position: absolute;
+			top: 0;
+			left: 0;
+			overflow: hidden;
+			z-index: 2;
+			transition: width 0.3s linear;
+		}
+
+		.progress-text-foreground {
+			position: absolute;
+			top: 0;
+			left: 0;
+			width: 100vw;
+			height: 100%;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			font-weight: bold;
+			pointer-events: none;
+		}
+
+		/* Large widget slot (XENEON EDGE Edge M and up): reveal full detail */
+		@media (min-width: 700px) and (min-height: 500px) {
+			.breakdown { display: block; }
+			.progress-container { display: block; }
+		}
+	</style>
+</head>
+<body>
+	<div class="wrap">
+		<h1 id="title">Countdown to London</h1>
+		<div class="target-date" id="dateRange">Feb 11, 2026 12:00 &ndash; Mar 7, 2027 15:00</div>
+
+		<div class="main" id="countdown"></div>
+
+		<!-- Only rendered/visible on wide+tall screens (Edge M and larger) -->
+		<div class="breakdown" id="breakdown"></div>
+
+		<div class="progress-container" id="progressContainer">
+			<div class="progress-text-background" id="progressTextBackground">0.00%</div>
+			<div class="progress-bar" id="progressBar">
+				<div class="progress-text-foreground" id="progressTextForeground">0.00%</div>
+			</div>
+		</div>
+	</div>
+
+	<script>
+		// ----- Defaults (used until iCUE injects real property values) -----
+		let eventTitle = 'Countdown to London';
+		let titleFont = 'oldEnglish';
+		let bodyFont = 'copperplate';
+		let sizeTitleMain = '48';
+		let sizeDates = '20';
+		let sizeBreakdownBar = '26';
+		let startDateTime = '2026-02-11 12:00';
+		let endDateTime = '2027-03-07 15:00';
+		let showSeconds = true;
+		let titleMainColor = '#FFFF00';
+		let datesBreakdownColor = '#FFA500';
+		let backdropColor = '#0000FF';
+		let backdropMedia = undefined;
+
+		// key -> real CSS font-family stack (with safe fallbacks)
+		const FONT_STACKS = {
+			oldEnglish: '"Old English Text MT", "Blackletter686 BT", Cambria, Georgia, serif',
+			copperplate: '"Copperplate Gothic", "Copperplate Gothic Bold", Copperplate, "Trebuchet MS", sans-serif',
+			impact: 'Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif',
+			georgia: 'Georgia, Cambria, serif',
+			trebuchet: '"Trebuchet MS", "Segoe UI", sans-serif',
+			segoe: '"Segoe UI", Tahoma, sans-serif',
+			consolas: 'Consolas, "Courier New", monospace',
+			verdana: 'Verdana, Geneva, sans-serif',
+			arial: 'Arial, Helvetica, sans-serif',
+		};
+
+		function fontStack(key) {
+			return FONT_STACKS[key] || FONT_STACKS.segoe;
+		}
+
+		function px(value, fallback) {
+			const n = parseFloat(value);
+			return (isFinite(n) && n > 0) ? n : fallback;
+		}
+
+		// Accepts "YYYY-MM-DD HH:mm" (24h) as well as full ISO strings
+		function parseDateTime(s) {
+			if (!s) return new Date(NaN);
+			const normalized = s.trim().replace(' ', 'T');
+			return new Date(normalized);
+		}
+
+		function fmt24(d) {
+			if (isNaN(d.getTime())) return '--';
+			const dateStr = d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+			const hh = String(d.getHours()).padStart(2, '0');
+			const mm = String(d.getMinutes()).padStart(2, '0');
+			return `${dateStr} ${hh}:${mm}`;
+		}
+
+		function applyStyles() {
+			const titleEl = document.getElementById('title');
+			const dateEl = document.getElementById('dateRange');
+			const mainEl = document.getElementById('countdown');
+			const breakdownEl = document.getElementById('breakdown');
+			const progressContainer = document.getElementById('progressContainer');
+			const progressBg = document.getElementById('progressTextBackground');
+			const progressFg = document.getElementById('progressTextForeground');
+			const progressBar = document.getElementById('progressBar');
+
+			// Fonts: title uses titleFont; everything else uses bodyFont
+			titleEl.style.fontFamily = fontStack(titleFont);
+			[dateEl, mainEl, breakdownEl, progressBg, progressFg].forEach((el) => {
+				el.style.fontFamily = fontStack(bodyFont);
+			});
+
+			// Sizes: [title+main] / [dates] / [breakdown+progress bar]
+			const sTitleMain = px(sizeTitleMain, 48) + 'px';
+			const sDates = px(sizeDates, 20) + 'px';
+			const sBreakdownBar = px(sizeBreakdownBar, 26) + 'px';
+
+			titleEl.style.fontSize = sTitleMain;
+			mainEl.style.fontSize = sTitleMain;
+			dateEl.style.fontSize = sDates;
+			breakdownEl.style.fontSize = sBreakdownBar;
+			progressBg.style.fontSize = sBreakdownBar;
+			progressFg.style.fontSize = sBreakdownBar;
+
+			// Colors: [title+main] / [breakdown+dates]
+			titleEl.style.color = titleMainColor;
+			mainEl.style.color = titleMainColor;
+			dateEl.style.color = datesBreakdownColor;
+			breakdownEl.style.color = datesBreakdownColor;
+			progressContainer.style.borderColor = datesBreakdownColor;
+
+			// Backdrop: color, or gif/jpg/png if chosen
+			if (backdropMedia && backdropMedia.pathToAsset) {
+				document.body.style.backgroundColor = 'transparent';
+				document.body.style.backgroundImage = `url("${backdropMedia.pathToAsset}")`;
+			} else {
+				document.body.style.backgroundColor = backdropColor;
+				document.body.style.backgroundImage = 'none';
+			}
+
+			// Progress bar: fill = title/main color, track/background = backdrop color
+			progressBg.style.color = titleMainColor;
+			progressContainer.style.backgroundColor = backdropColor;
+			progressBar.style.backgroundColor = titleMainColor;
+			progressFg.style.color = backdropColor;
+		}
+
+		let timer = null;
+
+		function getAccurateBreakdown(now, target) {
+			let temp = new Date(now);
+			let years = 0;
+			let months = 0;
+
+			while (temp < target) {
+				let next = new Date(temp);
+				next.setFullYear(next.getFullYear() + 1);
+				if (next > target) break;
+				temp = next;
+				years++;
+			}
+
+			while (temp < target) {
+				let next = new Date(temp);
+				next.setMonth(next.getMonth() + 1);
+				if (next > target) break;
+				temp = next;
+				months++;
+			}
+
+			let diff = (target - temp) / 1000;
+
+			const days = Math.floor(diff / 86400);
+			const hours = Math.floor((diff % 86400) / 3600);
+			const minutes = Math.floor((diff % 3600) / 60);
+			const seconds = Math.floor(diff % 60);
+
+			return { years, months, days, hours, minutes, seconds };
+		}
+
+		function updateCountdown() {
+			const target = parseDateTime(endDateTime);
+			const start = parseDateTime(startDateTime);
+			const now = new Date();
+
+			if (isNaN(target.getTime()) || isNaN(start.getTime())) return;
+
+			let diff = (target - now) / 1000;
+			if (diff < 0) diff = 0;
+
+			const acc = getAccurateBreakdown(now, target);
+			const weeks = Math.floor(acc.days / 7);
+			const days = acc.days % 7;
+
+			let mainParts = [];
+			if (acc.years > 0) mainParts.push(acc.years + 'Y');
+			if (acc.months > 0) mainParts.push(acc.months + 'M');
+			if (weeks > 0) mainParts.push(weeks + 'W');
+			if (days > 0) mainParts.push(days + 'D');
+			if (acc.hours > 0) mainParts.push(acc.hours + 'h');
+			if (acc.minutes > 0) mainParts.push(acc.minutes + 'm');
+			if (showSeconds) mainParts.push(acc.seconds + 's');
+			if (mainParts.length === 0) mainParts.push('0s');
+
+			document.getElementById('title').textContent = eventTitle;
+			document.getElementById('dateRange').textContent =
+				fmt24(start) + ' \u2013 ' + fmt24(target);
+			document.getElementById('countdown').textContent = mainParts.join(' ');
+
+			const breakdownEl = document.getElementById('breakdown');
+			if (breakdownEl.offsetParent !== null) {
+				const pad = (n) => n.toFixed(4).padStart(12);
+				breakdownEl.textContent =
+					`${pad(diff / (365.25 * 24 * 3600))} Years\n` +
+					`${pad(diff / (30.4375 * 24 * 3600))} Months\n` +
+					`${pad(diff / (7 * 24 * 3600))} Weeks\n` +
+					`${pad(diff / (24 * 3600))} Days\n` +
+					`${pad(diff / 3600)} Hours\n` +
+					`${pad(diff / 60)} Minutes\n` +
+					`${diff.toFixed(0).padStart(12)} Seconds`;
+			}
+
+			const totalMs = target - start;
+			const elapsedMs = now - start;
+			let pct = totalMs > 0 ? (elapsedMs / totalMs) * 100 : 0;
+			if (pct < 0) pct = 0;
+			if (pct > 100) pct = 100;
+			const formattedPct = pct.toFixed(2) + '%';
+
+			document.getElementById('progressBar').style.width = formattedPct;
+			document.getElementById('progressTextBackground').textContent = formattedPct;
+			document.getElementById('progressTextForeground').textContent = formattedPct;
+		}
+
+		function start() {
+			applyStyles();
+			updateCountdown();
+			if (timer) clearInterval(timer);
+			timer = setInterval(updateCountdown, 1000);
+		}
+
+		// ----- iCUE lifecycle -----
+		icueEvents = {
+			onDataUpdated: onIcueDataUpdated,
+			onICUEInitialized: onIcueInitialized,
+		};
+
+		function onIcueInitialized() {
+			start();
+		}
+
+		function onIcueDataUpdated() {
+			start();
+		}
+
+		if (typeof iCUE_initialized !== 'undefined' && iCUE_initialized) {
+			onIcueInitialized();
+			onIcueDataUpdated();
+		} else {
+			// Fallback so the widget still runs in a plain browser preview
+			start();
+		}
+	</script>
+</body>
+</html>
